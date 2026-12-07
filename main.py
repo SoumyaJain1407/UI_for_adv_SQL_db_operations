@@ -2,7 +2,8 @@ import streamlit as st
 import pandas as pd
 from db_func import (
 connect_to_db,
-get_basic_info
+get_basic_info,
+get_additonal_tables
 )
 
 st.sidebar.title(" Inventory Management Dashboard")
@@ -27,3 +28,10 @@ if option == "Basic Information":
         cols[i-3].metric(label=[keys[i]], value=basic_info[keys[i]])
 
     st.divider()
+
+    tables = get_additonal_tables(cursor)
+    for labels, data in tables.items():
+        st.header(labels)
+        df=pd.DataFrame(data)
+        st.dataframe(df)
+        st.divider()
