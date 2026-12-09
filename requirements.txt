@@ -1,0 +1,6 @@
+# UI for Advanced SQL Database Operations
+# Compatible with Python 3.13
+
+streamlit==1.68.0
+pandas==3.1.2
+mysql-connector-python==26.10.0
