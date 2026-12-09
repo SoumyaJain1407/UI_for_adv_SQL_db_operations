@@ -56,6 +56,22 @@ def get_basic_info(cursor):
     return results
 
 
+def add_new_manual_id(cursor, db, p_name, p_category, p_price, p_stock, p_reorder, p_supplier):
+    proc_call = "call AddNewProductManualID(%s, %s, %s, %s, %s, %s)"
+    params = (p_name, p_category, p_price, p_stock, p_reorder, p_supplier)
+    cursor.execute(proc_call, params)
+    db.commit()
+
+def get_categories(cursor):
+    cursor.execute("SELECT DISTINCT category FROM products order by category asc")
+    rows = cursor.fetchall()
+    return [row["category"] for row in rows]
+
+def get_suppliers(cursor):
+    cursor.execute("SELECT supplier_id,supplier_name FROM suppliers order by supplier_name asc")
+    return cursor.fetchall()
+
+
 def get_additonal_tables(cursor):
     queries = {
         "Suppliers Contact Details": "SELECT supplier_name, contact_name, email, phone FROM suppliers",
@@ -84,3 +100,40 @@ def get_additonal_tables(cursor):
         tables[label] = cursor.fetchall()
 
     return tables
+
+def get_all_products(cursor):
+    cursor.execute("SELECT product_id, product_name FROM products order by product_name ")
+    return cursor.fetchall()
+
+def get_product_history(cursor,product_id):
+    queries = "select * from product_inventory_history where product_id = %s order by record_date desc"
+    cursor.execute(queries, (product_id,))
+    return cursor.fetchall()
+
+def place_reorder(cursor, db, product_id, reorder_quantity):
+    query = """
+        insert into reorders (reorder_id, product_id, reorder_quantity, reorder_date, status)
+        select
+        max(reorder_id) + 1,
+        %s,
+        %s,
+        curdate(),
+        "Ordered"
+        from reorders;
+        """
+
+    cursor.execute(query, (product_id, reorder_quantity))
+    db.commit()
+
+def get_pending_reorders(cursor):
+    cursor.execute("""
+        select r.reorder_id, p.product_name
+        from reorders as r join products as p
+        on r.product_id = p.product_id
+    """)
+    return cursor.fetchall()
+
+
+def mark_reorder_as_received(cursor, db, reorder_id):
+    cursor.callproc("MarkReorderAsReceived", [reorder_id])
+    db.commit()
